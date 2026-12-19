@@ -33,9 +33,36 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
+      - name: Inspect and extract Android project
         run: |
-          unzip -q NayanBC-Android-Project.zip -d source
+          echo '--- archive metadata ---'
+          ls -l NayanBC-Android-Project.zip
+          file NayanBC-Android-Project.zip
+          xxd -l 32 NayanBC-Android-Project.zip
+          if ! unzip -tq NayanBC-Android-Project.zip; then
+            echo 'Archive is not a valid ZIP; checking whether it is base64 text.'
+            if grep -aqE '^[A-Za-z0-9+/=[:space:]]+
+
+      - name: Build debug APK
+        working-directory: source/NayanBC
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nayan-BC-debug-apk
+          path: source/NayanBC/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+ NayanBC-Android-Project.zip; then
+              base64 -d NayanBC-Android-Project.zip > /tmp/NayanBC-Android-Project.zip
+              unzip -tq /tmp/NayanBC-Android-Project.zip
+              unzip -q /tmp/NayanBC-Android-Project.zip -d source
+            else
+              exit 1
+            fi
+          else
+            unzip -q NayanBC-Android-Project.zip -d source
+          fi
 
       - name: Build debug APK
         working-directory: source/NayanBC
